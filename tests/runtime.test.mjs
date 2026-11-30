@@ -266,3 +266,16 @@ test('official Auggie CLI negotiates ACP and reports login required from a dispo
   assert.equal((await definition.modes.global.listModels(base)).status, 'auth_required')
   await assert.rejects(session.run(makeInput('hello'), run), /auggie auth login/)
 })
+
+test('selects native login for each CLI generation and checks the owner before telemetry', async t => {
+  for (const [key, signedIn, modern] of [['normal', true, true], ['signed-out-v1', false, true], ['signed-out-v0', false, false]]) {
+    const { definition, base } = await setup(t, { key })
+    const account = await definition.management.getAccount(base)
+    assert.equal(account.signedIn, signedIn)
+    assert.equal(account.loginMode, 'terminal')
+    assert.equal(account.terminalCommand.includes("'auth'"), modern)
+    const stranger = { ...base, identity: { ...base.identity, profile: 'other' } }
+    await assert.rejects(definition.management.getAccount(stranger))
+    await assert.rejects(definition.management.getQuota(stranger))
+  }
+})

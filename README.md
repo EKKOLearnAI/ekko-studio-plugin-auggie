@@ -2,6 +2,8 @@
 
 Run the official Auggie CLI over ACP in a Studio Global coding chat. The stable Agent ID is `plugin:auggie/auggie`.
 
+Agent management provides **Sign in** and **Usage** with a telemetry-capable Studio host. Auggie 1.x auth status and auth login, or 0.x native ACP and login. Usage opens Augment My Usage.
+
 ## Install
 
 1. In **Studio → Plugins → Install from source**, choose an Auggie release or the absolute path to this checkout. Review the source and enable the plugin.
