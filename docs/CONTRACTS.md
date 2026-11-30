@@ -41,3 +41,7 @@ The runtime forwards image content as ACP image blocks. Files use embedded resou
 Run-scoped Studio MCP servers become ACP stdio server descriptors. HTTP or SSE descriptors require the corresponding negotiated transport capability. Permission requests bound to the active native session go through Studio, with raw arguments excluded. The bridge maps explicit approval to `allow_once`, explicit denial to `reject_once` when available, and all other outcomes to cancellation. Native tool calls that skip ACP permission requests keep their native policy. Studio receives text and reasoning increments and tool lifecycle events with sanitized metadata. Final content is the complete accumulated reply.
 
 The turn follows the Studio abort signal and deadline. On cancellation it sends `session/cancel`, answers pending approvals with cancelled, and closes the child and its process group/tree. Subsequent output is discarded. ACP startup, frame and response sizes are bounded. The plugin signals errors with sanitized messages.
+
+## Agent management account and usage
+
+Auggie 1.x auth status and auth login, or 0.x native ACP and login. Usage opens Augment My Usage. Management checks the activating Studio account and Profile before probing the native engine. The SDK validates the account and quota projections. Credentials and raw CLI diagnostics stay outside the response.

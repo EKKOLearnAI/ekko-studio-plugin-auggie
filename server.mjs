@@ -1,3 +1,4 @@
+import { readCli, terminalAccount, terminalCommand } from './sdk/harness/agent-account.mjs'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
@@ -148,6 +149,23 @@ export function definitionFor(owner, manager) {
     id: manifest.id, name: manifest.name, vendor: 'Augment Code', description: manifest.description, agentApiVersion: 1,
     getStatus: run => manager.status(run.signal),
     management: {
+      async getAccount(run) {
+        requireOwner(owner, run)
+        const engine = await getEngine()
+        if (!engine) return terminalAccount()
+        const version = await engineVersion(engine, run.signal)
+        if (!version) throw new Error('Could not identify the Auggie CLI.')
+        const modern = !version.startsWith('0.')
+        const login = terminalCommand([engine.executable, ...engine.args, ...(modern ? ['auth', 'login'] : ['login'])])
+        if (!modern) return terminalAccount(login, (await listModels(run, () => engine)).status === 'ready')
+        const signedIn = await readCli(engine.executable, [...engine.args, 'auth', 'status'], engine.env, run.signal).then(() => true, () => false)
+        run.signal.throwIfAborted()
+        return terminalAccount(login, signedIn)
+      },
+      async getQuota(run) {
+        requireOwner(owner, run)
+        return { windows: [], dashboardUrl: 'https://app.augmentcode.com/' }
+      },
       installGuideUrl: manifest.documentation,
       settings(run) {
         requireOwner(owner, run)
