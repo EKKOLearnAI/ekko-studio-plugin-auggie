@@ -1,3 +1,4 @@
+import { approvalScope } from './sdk/harness/approval.mjs'
 import { randomUUID } from 'node:crypto'
 import { Acp } from './acp.mjs'
 import { text, validId } from './protocol.mjs'
@@ -52,6 +53,7 @@ export function openAcp(engine, cwd, run, signal) {
       } else if (validRequest && allow.length === 1) {
         const kind = toolKinds.has(tool.kind) ? tool.kind : 'other'
         const result = await run.interactions.approve({
+          ...approvalScope([tool.kind, tool.title, tool.locations], tool.rawInput),
           operationId: randomUUID(),
           title: `Augment Auggie tool permission · ${kind}`,
           details: permissionTitle(tool.title) || 'Auggie requests permission for this tool call.',
