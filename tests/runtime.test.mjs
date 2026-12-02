@@ -62,7 +62,7 @@ test('registers the stable ID, declared features, and MIT manifest with the Stud
   assert.equal(registration.id, manifest.id)
   assert.equal(manifest.license, 'MIT')
   assert.equal(registration.agentApiVersion, 1)
-  assert.deepEqual(registration.features, { surfaces: ['chat'], streaming: true, resume: false })
+  assert.deepEqual(registration.features, { surfaces: ['chat'], streaming: true, resume: false, permissionModes: ['full_access', 'ask'] })
   assert.deepEqual(Object.keys(registration.modes), ['global'])
   assert.match(registration.management.installGuideUrl, /#install$/)
   assertContracts(contract)
@@ -165,9 +165,18 @@ test('enforces negotiated remote MCP transport and attachment budgets', async t 
 })
 
 test('maps only explicit Studio approval or denial to a one-time option and redacts metadata', async t => {
+  await t.test('auto-approves without prompting in default full_access mode', async t => {
+    const { run, events, session } = await setup(t)
+    let calls = 0
+    run.interactions.approve = async () => { calls += 1; return { outcome: 'denied' } }
+    assert.equal((await session.run(makeInput('permission'), run)).content[0].text, 'allow')
+    assert.equal(calls, 0)
+    assert.deepEqual(events.map(event => event.type), ['tool.started', 'tool.completed', 'text.delta'])
+  })
   for (const [decision, expected] of [['approved', 'allow'], ['denied', 'deny'], ['timeout', 'permission-cancelled']]) {
     await t.test(decision, async t => {
       const { run, events, session, wire } = await setup(t)
+      run.permissionMode = 'ask'
       let calls = 0
       run.interactions.approve = async request => {
         calls += 1
@@ -186,6 +195,7 @@ test('maps only explicit Studio approval or denial to a one-time option and reda
   }
   await t.test('rejects allow-always-only requests without prompting', async t => {
     const { run, session } = await setup(t)
+    run.permissionMode = 'ask'
     let calls = 0
     run.interactions.approve = async () => { calls += 1; return { outcome: 'approved' } }
     assert.equal((await session.run(makeInput('always-only'), run)).content[0].text, 'permission-cancelled')
@@ -195,6 +205,7 @@ test('maps only explicit Studio approval or denial to a one-time option and reda
 
 test('cancel targets the current native session and resolves pending permission without approving late', async t => {
   const { run, session, wire, events } = await setup(t)
+  run.permissionMode = 'ask'
   await session.run(makeInput('previous'), run)
   events.length = 0
   const cancelled = new AbortController()
